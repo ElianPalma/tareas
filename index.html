@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agencia · Proyectos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f6f4; --panel:#ffffff; --panel-2:#fafaf9; --hover:#f0f0ee;
+    --border:#e7e7e4; --border-2:#d8d8d4;
+    --text:#1a1a19; --text-2:#56564f; --text-3:#8e8e87;
+    --accent:#5b63d3; --accent-soft:#eef0fd; --accent-text:#ffffff;
+    --green:#2c8a57; --green-soft:#e7f4ec;
+    --amber:#a96400; --amber-soft:#fdf3e0; --amber-line:#f0d6a4;
+    --red:#cf3535; --red-soft:#fdebeb;
+    --blue:#2f6bd0;
+    --shadow:0 1px 2px rgba(20,20,15,.05);
+    --shadow-lg:0 18px 48px rgba(20,20,15,.16),0 2px 8px rgba(20,20,15,.06);
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111112; --panel:#19191b; --panel-2:#1d1d20; --hover:#242428;
+      --border:#29292d; --border-2:#36363b;
+      --text:#ececec; --text-2:#a9a9ae; --text-3:#6e6e75;
+      --accent:#7d86ff; --accent-soft:#24253d; --accent-text:#0f0f1a;
+      --green:#4dc189; --green-soft:#15261d;
+      --amber:#efa942; --amber-soft:#2a2113; --amber-line:#4b3b1d;
+      --red:#ff6f6f; --red-soft:#2e1818;
+      --blue:#6ea3ff;
+      --shadow:0 1px 2px rgba(0,0,0,.4);
+      --shadow-lg:0 18px 48px rgba(0,0,0,.55);
+      color-scheme:dark;
+    }
+  }
+  html,body{background:var(--bg);color:var(--text)}
+  body{font-family:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--accent-soft)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+  /* Header */
+  .topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top,0px)}
+  .brand-mark{width:22px;height:22px;border-radius:6px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:12px}
+
+  /* Buttons & inputs */
+  .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:7px;font-weight:500;font-size:13px;border:1px solid var(--border);background:var(--panel);color:var(--text);box-shadow:var(--shadow);transition:background .12s,border-color .12s;white-space:nowrap}
+  .btn:hover{background:var(--hover)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+  .btn-primary:hover{background:color-mix(in srgb,var(--accent) 88%,black)}
+  .btn-ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--text-2)}
+  .btn-ghost:hover{background:var(--hover);color:var(--text)}
+  .btn-danger{color:var(--red);background:transparent;border-color:transparent;box-shadow:none}
+  .btn-danger:hover{background:var(--red-soft)}
+  .btn-sm{height:28px;padding:0 10px;font-size:12px}
+  .icon-btn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--text-3);transition:background .12s,color .12s}
+  .icon-btn:hover{background:var(--hover);color:var(--text)}
+  .icon-btn.on{color:var(--amber)}
+  .input,.select,.textarea{width:100%;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:7px;padding:7px 10px;font-size:13.5px;transition:border-color .12s,box-shadow .12s}
+  .input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .textarea{resize:vertical;min-height:72px}
+  .field-label{display:block;font-size:12px;font-weight:500;color:var(--text-2);margin-bottom:5px}
+  .search-wrap{position:relative}
+  .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+  .search-wrap .input{padding-left:32px;height:32px}
+  .kbd{font-size:11px;color:var(--text-3);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:18px}
+
+  /* Segmented & toggles */
+  .seg{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--panel);gap:2px}
+  .seg button{height:26px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--text-2);position:relative}
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:var(--text);color:var(--bg)}
+  .seg button .today-dot{position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);cursor:pointer;user-select:none}
+  .toggle input{appearance:none;width:30px;height:18px;border-radius:999px;background:var(--border-2);position:relative;transition:background .15s;cursor:pointer;flex:none}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+  .toggle input:checked{background:var(--accent)}
+  .toggle input:checked::after{transform:translateX(12px)}
+
+  /* Banner */
+  .banner{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:9px;font-size:13px;border:1px solid}
+  .banner.late{background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 25%,transparent);color:var(--text)}
+  .banner.soon{background:var(--amber-soft);border-color:var(--amber-line);color:var(--text)}
+  .banner a{font-weight:500;text-decoration:underline;text-decoration-color:var(--border-2);text-underline-offset:2px;cursor:pointer}
+  .banner a:hover{text-decoration-color:currentColor}
+
+  /* Metrics */
+  .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--border);border-radius:11px;background:var(--panel);overflow:hidden}
+  @media (min-width:900px){.metrics{grid-template-columns:1.3fr 1fr 1fr 1fr}}
+  .metric{padding:14px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:0}
+  .metric:nth-child(2n){border-right:none}
+  .metric:nth-last-child(-n+2){border-bottom:none}
+  @media (min-width:900px){.metric{border-bottom:none;border-right:1px solid var(--border)}.metric:nth-child(2n){border-right:1px solid var(--border)}.metric:last-child{border-right:none}}
+  .metric-label{font-size:12px;color:var(--text-3);font-weight:500}
+  .metric-value{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:2px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .metric-sub{font-size:12.5px;font-weight:400;color:var(--text-3);letter-spacing:0}
+  .metric-foot{font-size:12px;color:var(--text-3);margin-top:6px}
+  .rating{font-size:15px;font-weight:600;padding:3px 10px;border-radius:999px;letter-spacing:0}
+  .rating.low{background:var(--red-soft);color:var(--red)}
+  .rating.mid{background:var(--amber-soft);color:var(--amber)}
+  .rating.good{background:var(--accent-soft);color:var(--accent)}
+  .rating.top{background:var(--green-soft);color:var(--green)}
+  .rating.none{background:var(--hover);color:var(--text-3)}
+
+  /* Progress */
+  .progress{height:4px;border-radius:999px;background:var(--hover);overflow:hidden}
+  .progress>div{height:100%;border-radius:999px;background:var(--accent);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+  .progress.complete>div{background:var(--green)}
+
+  /* Board */
+  .board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:16px;-webkit-overflow-scrolling:touch}
+  .col{flex:0 0 86%;scroll-snap-align:start;display:flex;flex-direction:column;min-width:0;border-radius:11px;background:var(--panel-2);border:1px solid var(--border)}
+  @media (min-width:640px){.col{flex-basis:46%}}
+  @media (min-width:1100px){.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.col{flex:none}}
+  .col-head{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 12px}
+  .col-name{font-weight:600;font-size:13px}
+  .col-count{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .status-dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .wip{margin:0 10px 8px;padding:6px 9px;border-radius:7px;font-size:12px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+  .col-list{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;min-height:90px;flex:1}
+  .col-empty{border:1px dashed var(--border-2);border-radius:9px;padding:18px 10px;text-align:center;font-size:12.5px;color:var(--text-3)}
+
+  /* Card */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:11px 12px 10px;box-shadow:var(--shadow);cursor:grab;transition:border-color .12s}
+  .card:hover{border-color:var(--border-2)}
+  .card.is-done .card-title{color:var(--text-2)}
+  .order{font-size:12px;font-weight:600;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .prio{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2);font-weight:500}
+  .prio.urgent{color:var(--red)}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-2);background:var(--hover);border-radius:5px;padding:1px 6px;font-weight:500}
+  .card-title{font-size:14px;font-weight:600;letter-spacing:-.005em;margin-top:6px;cursor:pointer;line-height:1.3;word-break:break-word}
+  .card-title:hover{text-decoration:underline;text-decoration-color:var(--border-2);text-underline-offset:3px}
+  .desc{font-size:12.5px;color:var(--text-2);margin-top:3px;white-space:pre-line}
+  .due{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;border-radius:5px;padding:2px 7px;margin-top:8px}
+  .due.ok{background:var(--green-soft);color:var(--green)}
+  .due.soon{background:var(--amber-soft);color:var(--amber)}
+  .due.late{background:var(--red);color:#fff}
+  .due.neutral{background:var(--hover);color:var(--text-3)}
+  .prog-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin:10px 0 5px;font-variant-numeric:tabular-nums}
+  .tasks{margin-top:8px;display:flex;flex-direction:column}
+  .task{display:flex;gap:9px;align-items:flex-start;padding:6px 6px;margin:0 -6px;border-radius:6px;position:relative}
+  .task:hover{background:var(--hover)}
+  .task.blocked{background:var(--amber-soft);box-shadow:inset 2px 0 0 var(--amber)}
+  .task.blocked:hover{background:color-mix(in srgb,var(--amber-soft) 80%,var(--hover))}
+  .chk{appearance:none;flex:none;width:16px;height:16px;margin-top:1px;border:1.5px solid var(--border-2);border-radius:4px;background:var(--panel);cursor:pointer;display:grid;place-items:center;transition:background .12s,border-color .12s}
+  .chk:hover{border-color:var(--text-3)}
+  .chk:checked{background:var(--accent);border-color:var(--accent)}
+  .chk:checked::after{content:"";width:8px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+  .task-title{font-size:13px;line-height:1.35;cursor:pointer;word-break:break-word}
+  .task.done .task-title{color:var(--text-3);text-decoration:line-through;text-decoration-color:var(--border-2)}
+  .task-note{font-size:12px;line-height:1.35;color:var(--text-2);margin-top:2px;white-space:pre-line;word-break:break-word}
+  .task.blocked .task-note{color:var(--amber)}
+  .task.done .task-note{color:var(--text-3)}
+  .badge-blocked{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--amber);background:var(--panel);border:1px solid var(--amber-line);border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+  .task-actions{display:flex;gap:1px;opacity:0;transition:opacity .12s}
+  .task:hover .task-actions,.task:focus-within .task-actions{opacity:1}
+  @media (hover:none){.task-actions{opacity:1}}
+  .add-task{width:100%;border:none;background:transparent;font-size:13px;color:var(--text);padding:6px 0 2px 25px;outline:none}
+  .add-task::placeholder{color:var(--text-3)}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+  .move-select{font-size:12px;color:var(--text-2);background:transparent;border:none;padding:2px 0;cursor:pointer;max-width:60%}
+  .move-select:focus{outline:none;color:var(--text)}
+  .hidden-note{font-size:11.5px;color:var(--text-3);padding:4px 0 0 25px}
+
+  /* Drag states */
+  .drag-ghost{opacity:.35}
+  .drag-chosen{box-shadow:var(--shadow-lg)}
+  .flash{animation:flash 1.4s ease}
+  @keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
+
+  /* Dialog */
+  dialog{border:none;padding:0;background:transparent;color:var(--text);max-width:calc(100vw - 24px);width:480px}
+  dialog::backdrop{background:rgba(15,15,12,.38);backdrop-filter:blur(2px)}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:13px;box-shadow:var(--shadow-lg);overflow:hidden}
+  dialog[open] .modal{animation:pop .16s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{transform:translateY(6px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
+  .modal-head h2{font-size:15px;font-weight:600}
+  .modal-body{padding:10px 16px 6px;display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto}
+  .modal-foot{display:flex;align-items:center;gap:8px;padding:12px 16px 14px}
+
+  /* Toasts */
+  #toasts{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+  @media (min-width:640px){#toasts{left:auto;right:20px;transform:none;align-items:flex-end}}
+  .toast{pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);font-size:13px;font-weight:500;padding:8px 12px;border-radius:8px;box-shadow:var(--shadow-lg);animation:toastIn .18s ease}
+  .toast.error{background:var(--red);color:#fff}
+  .toast.out{opacity:0;transform:translateY(4px);transition:all .2s}
+  @keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .skeleton{background:linear-gradient(90deg,var(--hover),var(--panel-2),var(--hover));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:9px}
+  @keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="max-w-[1480px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="brand-mark">A</div>
+      <div class="min-w-0">
+        <div class="font-semibold text-[14px] leading-tight">Proyectos de agencia</div>
+        <div id="weekLabel" class="text-[12px] leading-tight" style="color:var(--text-3)"></div>
+      </div>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <button id="reportBtn" class="btn" title="Copiar reporte rápido">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span class="hidden sm:inline">Copiar reporte</span>
+      </button>
+      <button id="newProjectBtn" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="hidden sm:inline">Nuevo proyecto</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1480px] mx-auto px-4 sm:px-6 pt-4 pb-10 flex flex-col gap-4">
+  <div id="banner"></div>
+  <section id="metrics" class="metrics" aria-label="Rendimiento semanal"></section>
+
+  <section class="flex flex-col lg:flex-row lg:items-center gap-3">
+    <div class="search-wrap lg:w-72">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" class="input" type="search" placeholder="Buscar proyecto o tarea" autocomplete="off">
+    </div>
+    <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+      <div id="dayFilter" class="seg" role="tablist" aria-label="Filtrar por día"></div>
+    </div>
+    <label class="toggle lg:ml-auto">
+      <input id="actionable" type="checkbox">
+      Solo accionables
+    </label>
+  </section>
+
+  <section id="board" class="board" aria-label="Tablero"></section>
+</main>
+
+<dialog id="modal"></dialog>
+<dialog id="confirm"></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN — pega aquí tus claves de Supabase
+   (Supabase → Project Settings → API)
+   ===================================================================== */
+const SUPABASE_URL = 'https://fkhpvbrscjzzjmjdpffq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_YPe14r2HLH5NORnRREk6Xg_L1A_jYHk'; // clave publicable (nunca la secreta)
+
+/* ===================================================================== */
+const STATUSES = ['Sin empezar', 'En proceso', 'Pausado', 'Finalizado'];
+const STATUS_COLOR = { 'Sin empezar': 'var(--text-3)', 'En proceso': 'var(--blue)', 'Pausado': 'var(--amber)', 'Finalizado': 'var(--green)' };
+const PRIORITIES = ['Urgente', 'Alta', 'Normal', 'Baja'];
+const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+const WIP_LIMIT = 3;
+
+const state = {
+  projects: [], tasks: [], weekStart: null,
+  day: 'Todos', actionable: false, search: '',
+  dragging: false, ready: false,
+};
+let db, sortables = [], syncTimer = null;
+
+/* ---------- Utilidades ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const byPos = (a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at));
+const parseDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd); };
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const daysUntil = d => Math.round((parseDate(d) - today0()) / 86400000);
+const fmtShort = d => parseDate(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const todayWeekday = () => { const i = new Date().getDay(); return i >= 1 && i <= 5 ? WEEKDAYS[i - 1] : null; };
+const mondayThisWeek = () => { const d = today0(); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d; };
+
+const tasksOf = pid => state.tasks.filter(t => t.project_id === pid).sort(byPos);
+const columnOf = status => state.projects.filter(p => p.status === status).sort(byPos);
+const projectById = id => state.projects.find(p => p.id === id);
+const taskById = id => state.tasks.find(t => t.id === id);
+
+function dueInfo(p) {
+  if (p.status === 'Finalizado') return { cls: 'neutral', label: p.due_date ? `Entregado · ${fmtShort(p.due_date)}` : 'Entregado', key: 'done' };
+  if (!p.due_date) return { cls: 'neutral', label: 'Sin fecha límite', key: 'none' };
+  const n = daysUntil(p.due_date);
+  if (n < 0) return { cls: 'late', label: `Atrasado ${plural(-n, 'día', 'días')} · ${fmtShort(p.due_date)}`, key: 'late', n };
+  if (n === 0) return { cls: 'soon', label: 'Vence hoy', key: 'soon', n };
+  return { cls: 'ok', label: n === 1 ? `Mañana · ${fmtShort(p.due_date)}` : `${fmtShort(p.due_date)} · faltan ${n} días`, key: 'ok', n };
+}
+
+function progressOf(pid) {
+  const list = tasksOf(pid);
+  const done = list.filter(t => t.is_done).length;
+  const blocked = list.filter(t => t.is_blocked && !t.is_done).length;
+  return { total: list.length, done, blocked, pct: list.length ? Math.round(done / list.length * 100) : 0 };
+}
+
+function rating(pct, hasData) {
+  if (!hasData) return { label: 'Sin datos', cls: 'none' };
+  if (pct >= 90) return { label: 'Excelente', cls: 'top' };
+  if (pct >= 75) return { label: 'Bueno', cls: 'good' };
+  if (pct >= 50) return { label: 'Regular', cls: 'mid' };
+  return { label: 'Bajo', cls: 'low' };
+}
+
+/* ---------- Iconos ---------- */
+const I = {
+  dots: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  pause: '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  pen: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  sort: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h13M3 12h9M3 18h5M18 8v12m0 0-3-3m3 3 3-3"/></svg>',
+  cal: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  alert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:1px"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>',
+  x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+function prioIcon(p) {
+  if (p === 'Urgente') return '<svg width="13" height="13" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="currentColor"/><rect x="7.1" y="4" width="1.8" height="5" rx=".9" fill="var(--panel)"/><rect x="7.1" y="10.4" width="1.8" height="1.8" rx=".9" fill="var(--panel)"/></svg>';
+  const lvl = { Alta: 3, Normal: 2, Baja: 1 }[p] || 0;
+  return `<svg width="13" height="13" viewBox="0 0 16 16">${[0, 1, 2].map(i =>
+    `<rect x="${1.5 + i * 5}" y="${10 - i * 4}" width="3" height="${4 + i * 4}" rx="1" fill="currentColor" opacity="${i < lvl ? 1 : .25}"/>`).join('')}</svg>`;
+}
+
+/* ---------- Toasts ---------- */
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast ${type === 'error' ? 'error' : ''}`;
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, type === 'error' ? 4200 : 2000);
+}
+function fail(err, msg = 'No se pudo guardar') {
+  console.error(err);
+  toast(`${msg}: ${err?.message || err}`, 'error');
+}
+
+/* ---------- Datos ---------- */
+async function load() {
+  const [p, t, s] = await Promise.all([
+    db.from('projects').select('*').is('archived_at', null).order('position'),
+    db.from('tasks').select('*').order('position').order('created_at'),
+    db.from('app_settings').select('value').eq('key', 'week_start').maybeSingle(),
+  ]);
+  if (p.error) throw p.error;
+  if (t.error) throw t.error;
+  state.projects = p.data;
+  const ids = new Set(p.data.map(x => x.id));
+  state.tasks = t.data.filter(x => ids.has(x.project_id));
+  state.weekStart = s.data?.value ? new Date(s.data.value) : mondayThisWeek();
+}
+
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    const busy = state.dragging || $('#modal').open || $('#confirm').open || document.activeElement?.classList.contains('add-task');
+    if (busy) return scheduleSync();
+    try { await load(); render(); } catch (e) { console.error(e); }
+  }, 900);
+}
+
+/* ---------- Filtros ---------- */
+function projectMatchesSearch(p) {
+  const q = norm(state.search);
+  if (!q) return true;
+  if (norm(p.name).includes(q) || norm(p.description).includes(q)) return true;
+  return tasksOf(p.id).some(t => norm(t.title).includes(q) || norm(t.note).includes(q));
+}
+const projectMatchesDay = p => state.day === 'Todos' || p.weekday === state.day;
+const projectVisible = p => projectMatchesDay(p) && projectMatchesSearch(p);
+
+function visibleTasks(p) {
+  let list = tasksOf(p.id);
+  let hiddenBlocked = 0;
+  if (state.actionable) {
+    hiddenBlocked = list.filter(t => t.is_blocked && !t.is_done).length;
+    list = list.filter(t => !(t.is_blocked && !t.is_done));
+  }
+  const q = norm(state.search);
+  if (q && !norm(p.name).includes(q) && !norm(p.description).includes(q)) {
+    list = list.filter(t => norm(t.title).includes(q) || norm(t.note).includes(q));
+  }
+  return { list, hiddenBlocked };
+}
+
+/* ---------- Render ---------- */
+function render() {
+  if (!state.ready) return;
+  renderWeekLabel();
+  renderBanner();
+  renderMetrics();
+  renderBoard();
+}
+
+function renderWeekLabel() {
+  const ws = state.weekStart.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+  $('#weekLabel').textContent = `Semana iniciada el ${ws}`;
+}
+
+function renderBanner() {
+  const active = state.projects.filter(p => p.status !== 'Finalizado' && p.due_date);
+  const late = active.filter(p => daysUntil(p.due_date) < 0).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const soon = active.filter(p => daysUntil(p.due_date) === 0);
+  const el = $('#banner');
+  if (!late.length && !soon.length) { el.innerHTML = ''; return; }
+  const link = p => `<a data-jump="${p.id}">${esc(p.name)}</a>`;
+  const parts = [];
+  if (late.length) parts.push(`<strong>${plural(late.length, 'proyecto atrasado', 'proyectos atrasados')}:</strong> ${late.map(link).join(', ')}`);
+  if (soon.length) parts.push(`<strong>${soon.length === 1 ? 'Vence hoy' : 'Vencen hoy'}:</strong> ${soon.map(link).join(', ')}`);
+  el.innerHTML = `<div class="banner ${late.length ? 'late' : 'soon'}" role="status"><span style="color:${late.length ? 'var(--red)' : 'var(--amber)'}">${I.alert}</span><div>${parts.join('<span style="color:var(--text-3)"> &nbsp;/&nbsp; </span>')}</div></div>`;
+}
+
+function renderMetrics() {
+  const scope = state.projects.filter(projectMatchesDay);
+  const ids = new Set(scope.map(p => p.id));
+  const tasks = state.tasks.filter(t => ids.has(t.project_id));
+  const ws = state.weekStart;
+  const doneWeek = tasks.filter(t => t.is_done && t.completed_at && new Date(t.completed_at) >= ws).length;
+  const pending = tasks.filter(t => !t.is_done).length;
+  const denom = doneWeek + pending;
+  const pct = denom ? Math.round(doneWeek / denom * 100) : 0;
+  const fin = scope.filter(p => p.status === 'Finalizado').length;
+  const act = scope.length - fin;
+  const blocked = tasks.filter(t => t.is_blocked && !t.is_done).length;
+  const r = rating(pct, denom > 0);
+  const scopeTxt = state.day === 'Todos' ? 'esta semana' : `esta semana · ${state.day}`;
+
+  $('#metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Tareas completadas ${esc(scopeTxt)}</div>
+      <div class="metric-value">${pct}%<span class="metric-sub">${doneWeek} de ${denom}</span></div>
+      <div class="progress mt-2 ${pct === 100 ? 'complete' : ''}"><div style="width:${pct}%"></div></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Proyectos</div>
+      <div class="metric-value">${fin}<span class="metric-sub">finalizados</span><span class="metric-sub">/</span>${act}<span class="metric-sub">activos</span></div>
+      <div class="metric-foot">${blocked ? `<span style="color:var(--amber)">${plural(blocked, 'tarea bloqueada', 'tareas bloqueadas')}</span>` : 'Sin tareas bloqueadas'}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Rendimiento</div>
+      <div class="metric-value"><span class="rating ${r.cls}">${r.label}</span></div>
+      <div class="metric-foot">Bajo &lt;50 · Regular 50–74 · Bueno 75–89 · Excelente ≥90</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Semana</div>
+      <div class="metric-foot" style="margin-top:4px">Al iniciar una nueva, los proyectos finalizados se archivan y el contador vuelve a cero.</div>
+      <button class="btn btn-sm mt-2" data-act="new-week">Iniciar nueva semana</button>
+    </div>`;
+}
+
+function renderDayFilter() {
+  const tw = todayWeekday();
+  const days = ['Todos', ...WEEKDAYS];
+  $('#dayFilter').innerHTML = days.map(d => `
+    <button role="tab" data-day="${d}" class="${state.day === d ? 'active' : ''}" aria-selected="${state.day === d}">
+      ${d === 'Todos' ? 'Todos' : `<span class="sm:hidden">${d.slice(0, 3)}</span><span class="hidden sm:inline">${d}</span>`}
+      ${d === tw ? '<span class="today-dot" title="Hoy"></span>' : ''}
+    </button>`).join('');
+}
+
+function renderBoard() {
+  sortables.forEach(s => s.destroy());
+  sortables = [];
+  const filtering = state.day !== 'Todos' || state.search;
+
+  $('#board').innerHTML = STATUSES.map(status => {
+    const full = columnOf(status);
+    const visible = full.filter(projectVisible);
+    const over = status === 'En proceso' && full.length > WIP_LIMIT;
+    return `
+      <div class="col">
+        <div class="col-head">
+          <span class="status-dot" style="background:${STATUS_COLOR[status]}"></span>
+          <span class="col-name">${status}</span>
+          <span class="col-count">${filtering && visible.length !== full.length ? `${visible.length}/${full.length}` : full.length}</span>
+          <div class="ml-auto flex">
+            ${full.length > 1 ? `<button class="icon-btn" data-act="sort-col" data-status="${status}" title="Ordenar por prioridad y fecha">${I.sort}</button>` : ''}
+            <button class="icon-btn" data-act="new-in-col" data-status="${status}" title="Nuevo proyecto en ${status}">${I.plus}</button>
+          </div>
+        </div>
+        ${over ? `<div class="wip">Límite WIP superado: ${full.length} de ${WIP_LIMIT} proyectos en proceso. Termina o pausa alguno antes de empezar otro.</div>` : ''}
+        <div class="col-list" data-status="${status}">
+          ${visible.map(p => cardHTML(p, full.indexOf(p) + 1)).join('') ||
+            `<div class="col-empty">${filtering ? 'Ningún proyecto coincide con el filtro' : 'Arrastra un proyecto aquí'}</div>`}
+        </div>
+      </div>`;
+  }).join('');
+
+  document.querySelectorAll('.col-list').forEach(el => {
+    sortables.push(new Sortable(el, {
+      group: 'projects', draggable: '.card', animation: 160,
+      ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+      delay: 180, delayOnTouchOnly: true, fallbackTolerance: 4,
+      filter: 'input,textarea,select,button,label,a,.task', preventOnFilter: false,
+      onStart: () => { state.dragging = true; },
+      onEnd: onDrop,
+    }));
+  });
+}
+
+function cardHTML(p, order) {
+  const due = dueInfo(p);
+  const prog = progressOf(p.id);
+  const { list, hiddenBlocked } = visibleTasks(p);
+  return `
+  <article class="card ${p.status === 'Finalizado' ? 'is-done' : ''}" data-id="${p.id}">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="order" title="Orden de ejecución">#${order}</span>
+      <span class="prio ${p.priority === 'Urgente' ? 'urgent' : ''}" title="Prioridad">${prioIcon(p.priority)}${p.priority}</span>
+      ${p.weekday ? `<span class="chip">${I.cal}${p.weekday}</span>` : ''}
+      <button class="icon-btn ml-auto -mr-1" data-act="edit-project" title="Editar proyecto">${I.dots}</button>
+    </div>
+    <h3 class="card-title" data-act="edit-project">${esc(p.name)}</h3>
+    ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+    <span class="due ${due.cls}">${due.label}</span>
+
+    ${prog.total ? `
+      <div class="prog-meta"><span>${prog.done}/${prog.total} tareas · ${prog.pct}%</span>${prog.blocked ? `<span style="color:var(--amber)">${plural(prog.blocked, 'bloqueada', 'bloqueadas')}</span>` : ''}</div>
+      <div class="progress ${prog.pct === 100 ? 'complete' : ''}"><div style="width:${prog.pct}%"></div></div>` : ''}
+
+    <ul class="tasks">${list.map(taskHTML).join('')}</ul>
+    ${hiddenBlocked ? `<div class="hidden-note">${plural(hiddenBlocked, 'tarea bloqueada oculta', 'tareas bloqueadas ocultas')}</div>` : ''}
+    <input class="add-task" data-pid="${p.id}" placeholder="Añadir tarea y pulsar Enter" maxlength="300" aria-label="Añadir tarea a ${esc(p.name)}">
+
+    <div class="card-foot">
+      <select class="move-select" data-act="move" aria-label="Mover a columna">
+        ${STATUSES.map(s => `<option value="${s}" ${s === p.status ? 'selected' : ''}>${s === p.status ? s : 'Mover a ' + s}</option>`).join('')}
+      </select>
+      ${p.completed_at && p.status === 'Finalizado' ? `<span class="text-[11.5px]" style="color:var(--text-3)">Finalizado ${new Date(p.completed_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}</span>` : ''}
+    </div>
+  </article>`;
+}
+
+function taskHTML(t) {
+  return `
+  <li class="task ${t.is_done ? 'done' : ''} ${t.is_blocked && !t.is_done ? 'blocked' : ''}" data-tid="${t.id}">
+    <input type="checkbox" class="chk" data-act="toggle-task" ${t.is_done ? 'checked' : ''} aria-label="Completar tarea">
+    <div class="min-w-0 flex-1">
+      <div class="task-title" data-act="edit-task">${esc(t.title)}${t.is_blocked && !t.is_done ? `<span class="badge-blocked">${I.pause} Bloqueado</span>` : ''}</div>
+      ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
+    </div>
+    <div class="task-actions">
+      <button class="icon-btn ${t.is_blocked ? 'on' : ''}" data-act="block-task" title="${t.is_blocked ? 'Marcar como desbloqueada' : 'Marcar como bloqueada / esperando tercero'}">${I.lock}</button>
+      <button class="icon-btn" data-act="edit-task" title="Editar tarea">${I.pen}</button>
+    </div>
+  </li>`;
+}
+
+/* ---------- Drag & drop ---------- */
+async function onDrop(evt) {
+  state.dragging = false;
+  const movedId = evt.item.dataset.id;
+  const from = evt.from.dataset.status, to = evt.to.dataset.status;
+  if (from === to && evt.oldIndex === evt.newIndex) return;
+
+  const items = [];
+  for (const status of new Set([from, to])) {
+    const listEl = document.querySelector(`.col-list[data-status="${status}"]`);
+    const visibleIds = [...listEl.querySelectorAll(':scope > .card')].map(c => c.dataset.id);
+    const visibleSet = new Set(visibleIds);
+    // Mantiene el hueco de las tarjetas ocultas por filtros
+    const original = columnOf(status).filter(p => p.id !== movedId);
+    const result = [...visibleIds];
+    original.forEach((p, i) => { if (!visibleSet.has(p.id)) result.splice(Math.min(i, result.length), 0, p.id); });
+    result.forEach((id, i) => items.push({ id, position: i, status }));
+  }
+  await saveOrder(items, from !== to ? `Movido a ${to}` : 'Orden actualizado');
+}
+
+async function saveOrder(items, msg) {
+  const backup = state.projects.map(p => ({ ...p }));
+  items.forEach(it => { const p = projectById(it.id); if (p) { p.position = it.position; p.status = it.status; } });
+  render();
+  const { error } = await db.rpc('reorder_projects', { p_items: items });
+  if (error) { state.projects = backup; render(); return fail(error); }
+  toast(msg);
+}
+
+async function moveProject(pid, status) {
+  const p = projectById(pid);
+  if (!p || p.status === status) return;
+  const target = columnOf(status).filter(x => x.id !== pid).map(x => x.id);
+  const source = columnOf(p.status).filter(x => x.id !== pid).map(x => x.id);
+  const items = [
+    ...source.map((id, i) => ({ id, position: i, status: p.status })),
+    ...target.map((id, i) => ({ id, position: i, status })),
+    { id: pid, position: target.length, status },
+  ];
+  await saveOrder(items, `Movido a ${status}`);
+}
+
+async function sortColumn(status) {
+  const rank = p => PRIORITIES.indexOf(p.priority);
+  const sorted = columnOf(status).sort((a, b) =>
+    (rank(a) - rank(b)) ||
+    ((a.due_date || '9999') .localeCompare(b.due_date || '9999')) ||
+    (a.position - b.position));
+  await saveOrder(sorted.map((p, i) => ({ id: p.id, position: i, status })), 'Columna ordenada por prioridad');
+}
+
+/* ---------- Tareas ---------- */
+async function toggleTask(tid) {
+  const t = taskById(tid); if (!t) return;
+  const prev = { ...t };
+  t.is_done = !t.is_done;
+  t.completed_at = t.is_done ? new Date().toISOString() : null;
+  render();
+  const { data, error } = await db.from('tasks').update({ is_done: t.is_done }).eq('id', tid).select().single();
+  if (error) { Object.assign(t, prev); render(); return fail(error); }
+  Object.assign(t, data);
+  renderMetrics();
+  const prog = progressOf(t.project_id);
+  if (t.is_done && prog.total && prog.done === prog.total) toast('Todas las tareas del proyecto completadas');
+}
+
+async function toggleBlocked(tid) {
+  const t = taskById(tid); if (!t) return;
+  t.is_blocked = !t.is_blocked;
+  render();
+  const { error } = await db.from('tasks').update({ is_blocked: t.is_blocked }).eq('id', tid);
+  if (error) { t.is_blocked = !t.is_blocked; render(); return fail(error); }
+  toast(t.is_blocked ? 'Tarea marcada como bloqueada' : 'Tarea desbloqueada');
+}
+
+async function addTask(pid, title) {
+  const list = tasksOf(pid);
+  const position = list.length ? Math.max(...list.map(t => t.position)) + 1 : 0;
+  const { data, error } = await db.from('tasks').insert({ project_id: pid, title, position }).select().single();
+  if (error) return fail(error);
+  state.tasks.push(data);
+  render();
+  const input = document.querySelector(`.add-task[data-pid="${pid}"]`);
+  if (input) input.focus();
+  toast('Tarea añadida');
+}
+
+function openTaskModal(tid) {
+  const t = taskById(tid); if (!t) return;
+  openModal({
+    title: 'Editar tarea',
+    submitLabel: 'Guardar tarea',
+    body: `
+      <div><label class="field-label" for="f-title">Título</label>
+        <input id="f-title" name="title" class="input" required maxlength="300" value="${esc(t.title)}"></div>
+      <div><label class="field-label" for="f-note">Nota visible</label>
+        <textarea id="f-note" name="note" class="textarea" maxlength="1000" placeholder="Ej. En espera de accesos a Klaviyo">${esc(t.note)}</textarea></div>
+      <label class="toggle"><input type="checkbox" name="is_blocked" ${t.is_blocked ? 'checked' : ''}> Bloqueada / esperando a un tercero</label>
+      <label class="toggle"><input type="checkbox" name="is_done" ${t.is_done ? 'checked' : ''}> Completada</label>`,
+    onSubmit: async fd => {
+      const patch = {
+        title: fd.get('title').trim(),
+        note: fd.get('note').trim() || null,
+        is_blocked: fd.get('is_blocked') === 'on',
+        is_done: fd.get('is_done') === 'on',
+      };
+      if (!patch.title) return false;
+      const { data, error } = await db.from('tasks').update(patch).eq('id', tid).select().single();
+      if (error) { fail(error); return false; }
+      Object.assign(t, data); render(); toast('Tarea guardada');
+    },
+    onDelete: async () => {
+      if (!await confirmDialog('Eliminar tarea', `Se eliminará “${t.title}”.`)) return false;
+      const { error } = await db.from('tasks').delete().eq('id', tid);
+      if (error) { fail(error, 'No se pudo eliminar'); return false; }
+      state.tasks = state.tasks.filter(x => x.id !== tid); render(); toast('Tarea eliminada');
+    },
+  });
+}
+
+/* ---------- Proyectos ---------- */
+function openProjectModal(pid, presetStatus) {
+  const p = pid ? projectById(pid) : null;
+  const v = p || { name: '', description: '', status: presetStatus || 'Sin empezar', priority: 'Alta', due_date: '', weekday: state.day !== 'Todos' ? state.day : '' };
+  const opt = (arr, cur) => arr.map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('');
+  openModal({
+    title: p ? 'Editar proyecto' : 'Nuevo proyecto',
+    submitLabel: p ? 'Guardar proyecto' : 'Crear proyecto',
+    body: `
+      <div><label class="field-label" for="f-name">Nombre</label>
+        <input id="f-name" name="name" class="input" required maxlength="160" value="${esc(v.name)}" placeholder="Ej. Web Shopify Cliente"></div>
+      <div><label class="field-label" for="f-desc">Descripción (opcional)</label>
+        <textarea id="f-desc" name="description" class="textarea" style="min-height:56px" maxlength="1000">${esc(v.description)}</textarea></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="field-label" for="f-status">Estado</label><select id="f-status" name="status" class="select">${opt(STATUSES, v.status)}</select></div>
+        <div><label class="field-label" for="f-prio">Prioridad</label><select id="f-prio" name="priority" class="select">${opt(PRIORITIES, v.priority)}</select></div>
+        <div><label class="field-label" for="f-due">Fecha límite</label><input id="f-due" name="due_date" type="date" class="input" required value="${esc(v.due_date || '')}"></div>
+        <div><label class="field-label" for="f-day">Día asignado</label><select id="f-day" name="weekday" class="select"><option value="">Sin día</option>${opt(WEEKDAYS, v.weekday)}</select></div>
+      </div>`,
+    onSubmit: async fd => {
+      const row = {
+        name: fd.get('name').trim(),
+        description: fd.get('description').trim() || null,
+        status: fd.get('status'),
+        priority: fd.get('priority'),
+        due_date: fd.get('due_date') || null,
+        weekday: fd.get('weekday') || null,
+      };
+      if (!row.name) return false;
+      if (p) {
+        if (row.status !== p.status) row.position = columnOf(row.status).length;
+        const { data, error } = await db.from('projects').update(row).eq('id', p.id).select().single();
+        if (error) { fail(error); return false; }
+        Object.assign(p, data); toast('Proyecto guardado');
+      } else {
+        const col = columnOf(row.status);
+        row.position = col.length ? Math.max(...col.map(x => x.position)) + 1 : 0;
+        const { data, error } = await db.from('projects').insert(row).select().single();
+        if (error) { fail(error); return false; }
+        state.projects.push(data); toast('Proyecto creado');
+        requestAnimationFrame(() => jumpTo(data.id));
+      }
+      render();
+    },
+    onDelete: p ? async () => {
+      const n = tasksOf(p.id).length;
+      if (!await confirmDialog('Eliminar proyecto', `Se eliminará “${p.name}”${n ? ` y sus ${plural(n, 'tarea', 'tareas')}` : ''}. Esta acción no se puede deshacer.`)) return false;
+      const { error } = await db.from('projects').delete().eq('id', p.id);
+      if (error) { fail(error, 'No se pudo eliminar'); return false; }
+      state.projects = state.projects.filter(x => x.id !== p.id);
+      state.tasks = state.tasks.filter(t => t.project_id !== p.id);
+      render(); toast('Proyecto eliminado');
+    } : null,
+  });
+}
+
+function jumpTo(pid) {
+  const card = document.querySelector(`.card[data-id="${pid}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+}
+
+/* ---------- Semana ---------- */
+async function startNewWeek() {
+  const fin = state.projects.filter(p => p.status === 'Finalizado').length;
+  const ok = await confirmDialog('Iniciar nueva semana',
+    `${fin ? `Se archivarán ${plural(fin, 'proyecto finalizado', 'proyectos finalizados')}` : 'No hay proyectos finalizados que archivar'} y el porcentaje semanal empezará desde cero. Las tareas pendientes se mantienen.`,
+    'Iniciar semana');
+  if (!ok) return;
+  const { error } = await db.rpc('start_new_week', { p_archive_finished: true });
+  if (error) return fail(error);
+  await load(); render(); toast('Nueva semana iniciada');
+}
+
+/* ---------- Reporte ---------- */
+function buildReport() {
+  const d = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const lines = [`Reporte rápido — ${d.charAt(0).toUpperCase() + d.slice(1)}`, ''];
+  const fin = columnOf('Finalizado');
+  const proc = columnOf('En proceso');
+  const blocked = [];
+  state.projects.forEach(p => tasksOf(p.id).forEach(t => { if (t.is_blocked && !t.is_done) blocked.push({ p, t }); }));
+
+  lines.push(`FINALIZADO (${fin.length})`);
+  if (!fin.length) lines.push('- Nada finalizado todavía');
+  fin.forEach(p => { const g = progressOf(p.id); lines.push(`- ${p.name}${g.total ? ` (${g.done}/${g.total} tareas)` : ''}`); });
+
+  lines.push('', `EN PROCESO (${proc.length})`);
+  if (!proc.length) lines.push('- Nada en proceso');
+  proc.forEach(p => {
+    const g = progressOf(p.id); const due = dueInfo(p);
+    lines.push(`- ${p.name} — ${g.pct}% (${g.done}/${g.total})${p.due_date ? ` · ${due.key === 'late' ? due.label.split(' · ')[0] : 'entrega ' + fmtShort(p.due_date)}` : ''}`);
+    tasksOf(p.id).filter(t => !t.is_done && !t.is_blocked).slice(0, 3).forEach(t => lines.push(`    · Siguiente: ${t.title}`));
+  });
+
+  lines.push('', `BLOQUEADAS (${blocked.length})`);
+  if (!blocked.length) lines.push('- Ninguna');
+  blocked.forEach(({ p, t }) => lines.push(`- ${p.name} › ${t.title}${t.note ? ` — ${t.note}` : ''}`));
+  return lines.join('\n');
+}
+
+async function copyReport() {
+  const text = buildReport();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text, style: 'position:fixed;opacity:0' });
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast('Reporte copiado al portapapeles');
+}
+
+/* ---------- Modales ---------- */
+function openModal({ title, body, submitLabel, onSubmit, onDelete }) {
+  const dlg = $('#modal');
+  dlg.innerHTML = `
+    <form class="modal" novalidate>
+      <div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-close aria-label="Cerrar">${I.x}</button></div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-foot">
+        ${onDelete ? '<button type="button" class="btn btn-danger btn-sm" data-delete>Eliminar</button>' : ''}
+        <div class="flex-1"></div>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">${esc(submitLabel)}</button>
+      </div>
+    </form>`;
+  const form = $('form', dlg);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const btn = $('[type=submit]', form); btn.disabled = true;
+    const res = await onSubmit(new FormData(form));
+    btn.disabled = false;
+    if (res !== false) dlg.close();
+  });
+  dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
+  const del = $('[data-delete]', dlg);
+  if (del) del.onclick = async () => { const r = await onDelete(); if (r !== false) dlg.close(); };
+  dlg.showModal();
+  const first = $('input,textarea,select', dlg);
+  if (first) { first.focus(); if (first.select && first.type !== 'date') first.select(); }
+}
+
+function confirmDialog(title, text, okLabel = 'Eliminar') {
+  return new Promise(resolve => {
+    const dlg = $('#confirm');
+    const danger = okLabel === 'Eliminar';
+    dlg.innerHTML = `
+      <div class="modal" style="max-width:400px;margin:auto">
+        <div class="modal-head"><h2>${esc(title)}</h2></div>
+        <div class="modal-body"><p style="color:var(--text-2)">${esc(text)}</p></div>
+        <div class="modal-foot"><div class="flex-1"></div>
+          <button class="btn btn-ghost" data-no>Cancelar</button>
+          <button class="btn ${danger ? '' : 'btn-primary'}" data-yes style="${danger ? 'background:var(--red);border-color:var(--red);color:#fff' : ''}">${esc(okLabel)}</button>
+        </div>
+      </div>`;
+    const done = v => { dlg.close(); resolve(v); };
+    $('[data-yes]', dlg).onclick = () => done(true);
+    $('[data-no]', dlg).onclick = () => done(false);
+    dlg.oncancel = () => resolve(false);
+    dlg.showModal();
+    $('[data-yes]', dlg).focus();
+  });
+}
+
+/* ---------- Eventos ---------- */
+function bindEvents() {
+  $('#newProjectBtn').onclick = () => openProjectModal(null);
+  $('#reportBtn').onclick = copyReport;
+
+  let searchT;
+  $('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { state.search = e.target.value.trim(); renderBoard(); }, 120); });
+  $('#search').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; state.search = ''; renderBoard(); e.target.blur(); } });
+
+  $('#dayFilter').addEventListener('click', e => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    state.day = b.dataset.day; renderDayFilter(); render();
+  });
+  $('#actionable').addEventListener('change', e => { state.actionable = e.target.checked; renderBoard(); });
+
+  $('#metrics').addEventListener('click', e => { if (e.target.closest('[data-act="new-week"]')) startNewWeek(); });
+  $('#banner').addEventListener('click', e => {
+    const a = e.target.closest('[data-jump]'); if (!a) return;
+    if (!projectVisible(projectById(a.dataset.jump))) { state.day = 'Todos'; state.search = ''; $('#search').value = ''; renderDayFilter(); render(); }
+    jumpTo(a.dataset.jump);
+  });
+
+  const board = $('#board');
+  board.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const pid = el.closest('.card')?.dataset.id;
+    const tid = el.closest('.task')?.dataset.tid;
+    switch (el.dataset.act) {
+      case 'edit-project': openProjectModal(pid); break;
+      case 'edit-task': openTaskModal(tid); break;
+      case 'block-task': toggleBlocked(tid); break;
+      case 'new-in-col': openProjectModal(null, el.dataset.status); break;
+      case 'sort-col': sortColumn(el.dataset.status); break;
+    }
+  });
+  board.addEventListener('change', e => {
+    if (e.target.matches('[data-act="toggle-task"]')) toggleTask(e.target.closest('.task').dataset.tid);
+    if (e.target.matches('[data-act="move"]')) moveProject(e.target.closest('.card').dataset.id, e.target.value);
+  });
+  board.addEventListener('keydown', e => {
+    if (!e.target.classList.contains('add-task')) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const v = e.target.value.trim();
+      if (v) { e.target.value = ''; addTask(e.target.dataset.pid, v); }
+    } else if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); }
+  });
+
+  [$('#modal'), $('#confirm')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+  document.addEventListener('keydown', e => {
+    const typing = e.target.closest('input,textarea,select,[contenteditable]');
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || $('#modal').open) return;
+    if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+    if (e.key.toLowerCase() === 'n') { e.preventDefault(); openProjectModal(null); }
+  });
+
+  // Recalcula alertas de fecha si la pestaña queda abierta de un día para otro
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+}
+
+/* ---------- Arranque ---------- */
+function showMessage(title, html) {
+  $('#metrics').style.display = 'none';
+  $('#board').innerHTML = `
+    <div class="col" style="flex-basis:100%;grid-column:1/-1;padding:24px;max-width:640px">
+      <h2 class="font-semibold text-[15px] mb-2">${title}</h2>
+      <div style="color:var(--text-2)" class="text-[13.5px] leading-relaxed">${html}</div>
+    </div>`;
+}
+
+async function init() {
+  renderDayFilter();
+  bindEvents();
+  $('#board').innerHTML = STATUSES.map(() => `<div class="col"><div class="col-head"><div class="skeleton" style="height:14px;width:90px"></div></div><div class="col-list"><div class="skeleton" style="height:120px"></div><div class="skeleton" style="height:90px"></div></div></div>`).join('');
+
+  if (SUPABASE_URL.includes('TU-PROYECTO') || SUPABASE_ANON_KEY.startsWith('TU_')) {
+    return showMessage('Falta conectar Supabase',
+      'Abre este archivo y pega tu <strong>Project URL</strong> y tu <strong>anon public key</strong> en las constantes <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> al inicio del script. Las encontrarás en Supabase → Project Settings → API.');
+  }
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  try {
+    await load();
+  } catch (e) {
+    console.error(e);
+    return showMessage('No se pudieron cargar los datos',
+      `${esc(e.message || e)}<br><br>Comprueba que ejecutaste <code>supabase_schema.sql</code> en el SQL Editor y que la URL y la clave son correctas.`);
+  }
+  state.ready = true;
+  render();
+
+  db.channel('board-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, scheduleSync)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, scheduleSync)
+    .subscribe();
+}
+
+init();
+</script>
+</body>
+</html>
