@@ -122,7 +122,31 @@
   .card{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:11px 12px 10px;box-shadow:var(--shadow);cursor:grab;transition:border-color .12s}
   .card:hover{border-color:var(--border-2)}
   .card.is-done .card-title{color:var(--text-2)}
-  .order{font-size:13px;font-weight:600;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .order{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 7px;border-radius:7px;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;transition:filter .12s,transform .12s}
+  .order:hover{filter:brightness(1.3)}
+  .order:active{transform:scale(.95)}
+  .qtag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+  .qtag .live{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+  #pop{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--border-2);border-radius:11px;box-shadow:var(--shadow-lg);padding:11px;width:240px;display:none}
+  #pop.open{display:block;animation:pop .14s ease}
+  .pop-title{font-size:13px;color:var(--text-2);margin-bottom:9px}
+  .pos-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .pos-grid button{height:32px;border-radius:7px;background:var(--hover);font-weight:700;font-size:14px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .pos-grid button:hover{color:var(--text);background:var(--border-2)}
+  .pos-grid button.cur{background:var(--accent);color:var(--accent-text)}
+  .pop-row{display:flex;gap:6px;margin-top:9px}
+  .pop-row .btn{flex:1;justify-content:center}
+  dialog.wide{width:620px}
+  .q-sec{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+  .q-row{display:flex;gap:11px;align-items:flex-start;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2)}
+  .q-row + .q-row{margin-top:6px}
+  .q-num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+  .q-name{font-weight:600;font-size:15px;cursor:pointer}
+  .q-name:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-2)}
+  .q-next{font-size:13px;color:var(--text-2);margin-top:6px;display:flex;gap:6px;align-items:flex-start}
+  .q-next svg{flex:none;margin-top:2px}
+  .q-arrows{display:flex;flex-direction:column;gap:2px}
+  .q-arrows button:disabled{opacity:.25;pointer-events:none}
   .prio{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;border-radius:5px;padding:1px 7px 1px 5px}
   .prio.urgent{color:var(--red)}
   .chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--teal);background:var(--teal-soft);border-radius:5px;padding:1px 7px;font-weight:500}
@@ -204,6 +228,10 @@
       </div>
     </div>
     <div class="ml-auto flex items-center gap-2">
+      <button id="queueBtn" class="btn" title="Ver la cola de trabajo (Q)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+        <span class="hidden sm:inline">Ver cola</span>
+      </button>
       <button id="reportBtn" class="btn" title="Copiar reporte rápido">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         <span class="hidden sm:inline">Copiar reporte</span>
@@ -240,6 +268,7 @@
 <dialog id="modal"></dialog>
 <dialog id="confirm"></dialog>
 <div id="toasts" aria-live="polite"></div>
+<div id="pop" role="dialog" aria-label="Cambiar posición"></div>
 
 <script>
 /* =====================================================================
@@ -310,6 +339,9 @@ function rating(pct, hasData) {
 
 /* ---------- Iconos ---------- */
 const I = {
+  queue: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
+  up: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+  down: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
   todo: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.2"/></svg>',
   doing: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>',
   paused: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
@@ -417,6 +449,7 @@ function render() {
   renderBanner();
   renderMetrics();
   renderBoard();
+  if ($('#modal').open && $('#modal').dataset.view === 'queue') renderQueue();
 }
 
 function renderWeekLabel() {
@@ -531,11 +564,13 @@ function cardHTML(p, order) {
   const { list, hiddenBlocked } = visibleTasks(p);
   return `
   <article class="card ${p.status === 'Finalizado' ? 'is-done' : ''}" data-id="${p.id}" style="box-shadow:inset 3px 0 0 ${PRIO_COLOR[p.priority]},var(--shadow)">
-    <div class="flex items-center gap-2 flex-wrap">
-      <span class="order" title="Orden de ejecución">#${order}</span>
+    <div class="flex items-start gap-2">
+      <div class="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+      <button class="order" data-act="order-menu" style="color:${STATUS_COLOR[p.status]};background:${STATUS_SOFT[p.status]}" title="Posición en la cola · clic para cambiarla">#${order}</button>${queueTag(p.status, order)}
       <span class="prio" style="color:${PRIO_COLOR[p.priority]};background:${PRIO_SOFT[p.priority]}" title="Prioridad">${prioIcon(p.priority)}${p.priority}</span>
       ${p.weekday ? `<span class="chip">${I.cal}${p.weekday}</span>` : ''}
-      <button class="icon-btn ml-auto -mr-1" data-act="edit-project" title="Editar proyecto">${I.dots}</button>
+      </div>
+      <button class="icon-btn -mr-1 flex-none" data-act="edit-project" title="Editar proyecto">${I.dots}</button>
     </div>
     <h3 class="card-title" data-act="edit-project">${esc(p.name)}</h3>
     ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
@@ -623,6 +658,99 @@ async function sortColumn(status) {
     ((a.due_date || '9999') .localeCompare(b.due_date || '9999')) ||
     (a.position - b.position));
   await saveOrder(sorted.map((p, i) => ({ id: p.id, position: i, status })), 'Columna ordenada por prioridad');
+}
+
+/* ---------- Cola y posiciones ---------- */
+function queueTag(status, order) {
+  if (order !== 1) return '';
+  if (status === 'En proceso') return '<span class="qtag" style="color:var(--blue)"><span class="live"></span>Ahora</span>';
+  if (status === 'Sin empezar') return '<span class="qtag" style="color:var(--slate)">Siguiente</span>';
+  return '';
+}
+
+async function setPosition(pid, n) {
+  const p = projectById(pid); if (!p) return;
+  const full = columnOf(p.status);
+  const rest = full.filter(x => x.id !== pid);
+  n = Math.max(1, Math.min(n, full.length));
+  if (full.indexOf(p) + 1 === n) return;
+  rest.splice(n - 1, 0, p);
+  await saveOrder(rest.map((x, i) => ({ id: x.id, position: i, status: p.status })), `${p.name} ahora es #${n} en ${p.status}`);
+}
+
+function openOrderMenu(pid, anchor) {
+  const p = projectById(pid); if (!p) return;
+  const col = columnOf(p.status);
+  const cur = col.indexOf(p) + 1;
+  const pop = $('#pop');
+  pop.innerHTML = `
+    <div class="pop-title">Posición de <strong style="color:var(--text)">${esc(p.name)}</strong> en <span style="color:${STATUS_COLOR[p.status]}">${p.status}</span></div>
+    <div class="pos-grid">${col.map((_, i) => `<button data-pos="${i + 1}" class="${i + 1 === cur ? 'cur' : ''}" aria-label="Posición ${i + 1}">${i + 1}</button>`).join('')}</div>
+    <div class="pop-row">
+      <button class="btn btn-sm" data-pos="${cur - 1}" ${cur === 1 ? 'disabled' : ''}>${I.up}Subir</button>
+      <button class="btn btn-sm" data-pos="${cur + 1}" ${cur === col.length ? 'disabled' : ''}>${I.down}Bajar</button>
+    </div>`;
+  pop.dataset.pid = pid;
+  pop.classList.add('open');
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let top = r.bottom + 6;
+  if (top + h > innerHeight - 8) top = r.top - h - 6;
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  pop.style.top = Math.max(8, top) + 'px';
+}
+const closePop = () => $('#pop').classList.remove('open');
+
+function openQueue() {
+  closePop();
+  const dlg = $('#modal');
+  dlg.dataset.view = 'queue';
+  dlg.classList.add('wide');
+  dlg.innerHTML = `
+    <div class="modal">
+      <div class="modal-head"><h2 class="flex items-center gap-2"><span style="color:var(--accent)">${I.queue}</span>Cola de trabajo</h2><button type="button" class="icon-btn" data-close aria-label="Cerrar">${I.x}</button></div>
+      <div class="modal-body" id="queueBody" style="gap:18px"></div>
+      <div class="modal-foot"><span class="text-[13px]" style="color:var(--text-3)">El #1 de cada columna es lo próximo a trabajar. Cambia el orden con las flechas.</span></div>
+    </div>`;
+  $('[data-close]', dlg).onclick = () => dlg.close();
+  renderQueue();
+  dlg.showModal();
+}
+
+function renderQueue() {
+  const body = $('#queueBody'); if (!body) return;
+  body.innerHTML = ['En proceso', 'Sin empezar', 'Pausado'].map(status => {
+    const col = columnOf(status);
+    if (!col.length && status === 'Pausado') return '';
+    return `<section>
+      <div class="q-sec"><span class="status-ico" style="color:${STATUS_COLOR[status]};background:${STATUS_SOFT[status]}">${STATUS_ICON[status]}</span>${status}<span class="col-count">${col.length}</span></div>
+      ${col.length ? col.map((p, i) => queueRow(p, i, col.length)).join('') : '<div class="col-empty">Sin proyectos en esta columna</div>'}
+    </section>`;
+  }).join('');
+}
+
+function queueRow(p, i, n) {
+  const g = progressOf(p.id), due = dueInfo(p);
+  const pending = tasksOf(p.id).filter(t => !t.is_done);
+  const next = pending.find(t => !t.is_blocked);
+  return `
+    <div class="q-row" data-id="${p.id}">
+      <div class="q-num" style="color:${STATUS_COLOR[p.status]};background:${STATUS_SOFT[p.status]}">${i + 1}</div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap"><span class="q-name" data-q="open">${esc(p.name)}</span>${queueTag(p.status, i + 1)}</div>
+        <div class="flex items-center gap-2 flex-wrap mt-1.5">
+          <span class="prio" style="color:${PRIO_COLOR[p.priority]};background:${PRIO_SOFT[p.priority]}">${prioIcon(p.priority)}${p.priority}</span>
+          <span class="due ${due.cls}" style="margin-top:0">${DUE_ICON[due.key]}${due.label}</span>
+          ${g.total ? `<span class="inline-flex items-center gap-1.5 text-[13px]" style="color:var(--text-3)">${I.list}${g.done}/${g.total} · ${g.pct}%</span>` : ''}
+        </div>
+        ${next ? `<div class="q-next">${I.arrow}<span>Siguiente tarea: ${esc(next.title)}</span></div>`
+          : pending.length ? `<div class="q-next" style="color:var(--amber)">${I.lockSm}<span>Todas las tareas pendientes están bloqueadas</span></div>` : ''}
+      </div>
+      <div class="q-arrows">
+        <button class="icon-btn" data-q="up" ${i === 0 ? 'disabled' : ''} title="Subir" aria-label="Subir">${I.up}</button>
+        <button class="icon-btn" data-q="down" ${i === n - 1 ? 'disabled' : ''} title="Bajar" aria-label="Bajar">${I.down}</button>
+      </div>
+    </div>`;
 }
 
 /* ---------- Tareas ---------- */
@@ -784,11 +912,17 @@ function buildReport() {
 
   lines.push('', `EN PROCESO (${proc.length})`);
   if (!proc.length) lines.push('- Nada en proceso');
-  proc.forEach(p => {
+  proc.forEach((p, i) => {
     const g = progressOf(p.id); const due = dueInfo(p);
-    lines.push(`- ${p.name} — ${g.pct}% (${g.done}/${g.total})${p.due_date ? ` · ${due.key === 'late' ? due.label.split(' · ')[0] : 'entrega ' + fmtShort(p.due_date)}` : ''}`);
+    lines.push(`${i + 1}. ${p.name} — ${g.pct}% (${g.done}/${g.total})${p.due_date ? ` · ${due.key === 'late' ? due.label.split(' · ')[0] : 'entrega ' + fmtShort(p.due_date)}` : ''}`);
     tasksOf(p.id).filter(t => !t.is_done && !t.is_blocked).slice(0, 3).forEach(t => lines.push(`    · Siguiente: ${t.title}`));
   });
+
+  const queue = columnOf('Sin empezar');
+  lines.push('', `EN COLA (${queue.length})`);
+  if (!queue.length) lines.push('- Nada en cola');
+  queue.slice(0, 5).forEach((p, i) => lines.push(`${i + 1}. ${p.name}${p.due_date ? ` · entrega ${fmtShort(p.due_date)}` : ''}`));
+  if (queue.length > 5) lines.push(`… y ${queue.length - 5} más`);
 
   lines.push('', `BLOQUEADAS (${blocked.length})`);
   if (!blocked.length) lines.push('- Ninguna');
@@ -810,6 +944,8 @@ async function copyReport() {
 /* ---------- Modales ---------- */
 function openModal({ title, body, submitLabel, onSubmit, onDelete }) {
   const dlg = $('#modal');
+  dlg.dataset.view = '';
+  dlg.classList.remove('wide');
   dlg.innerHTML = `
     <form class="modal" novalidate>
       <div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-close aria-label="Cerrar">${I.x}</button></div>
@@ -864,6 +1000,25 @@ function confirmDialog(title, text, okLabel = 'Eliminar') {
 function bindEvents() {
   $('#newProjectBtn').onclick = () => openProjectModal(null);
   $('#reportBtn').onclick = copyReport;
+  $('#queueBtn').onclick = openQueue;
+
+  $('#pop').addEventListener('click', e => {
+    const b = e.target.closest('[data-pos]'); if (!b || b.disabled) return;
+    const pid = $('#pop').dataset.pid; closePop(); setPosition(pid, Number(b.dataset.pos));
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#pop,[data-act="order-menu"]')) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+  window.addEventListener('resize', closePop);
+  document.addEventListener('scroll', e => { if (!e.target.closest?.('#pop')) closePop(); }, true);
+
+  $('#modal').addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    const pid = b.closest('.q-row').dataset.id; const p = projectById(pid); if (!p) return;
+    const idx = columnOf(p.status).indexOf(p);
+    if (b.dataset.q === 'up') setPosition(pid, idx);
+    if (b.dataset.q === 'down') setPosition(pid, idx + 2);
+    if (b.dataset.q === 'open') { $('#modal').close(); jumpTo(pid); }
+  });
 
   let searchT;
   $('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { state.search = e.target.value.trim(); renderBoard(); }, 120); });
@@ -893,6 +1048,7 @@ function bindEvents() {
       case 'block-task': toggleBlocked(tid); break;
       case 'new-in-col': openProjectModal(null, el.dataset.status); break;
       case 'sort-col': sortColumn(el.dataset.status); break;
+      case 'order-menu': openOrderMenu(pid, el); break;
     }
   });
   board.addEventListener('change', e => {
@@ -915,6 +1071,7 @@ function bindEvents() {
     if (typing || e.metaKey || e.ctrlKey || e.altKey || $('#modal').open) return;
     if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
     if (e.key.toLowerCase() === 'n') { e.preventDefault(); openProjectModal(null); }
+    if (e.key.toLowerCase() === 'q') { e.preventDefault(); openQueue(); }
   });
 
   // Recalcula alertas de fecha si la pestaña queda abierta de un día para otro
