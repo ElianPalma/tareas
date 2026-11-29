@@ -179,13 +179,20 @@
   @media (hover:hover){.task-actions{position:absolute;right:4px;top:3px;background:var(--hover);border-radius:6px;box-shadow:-8px 0 8px var(--hover)}.task.blocked .task-actions{background:#2a2a22;box-shadow:-8px 0 8px #2a2a22}}
   .task:hover .task-actions,.task:focus-within .task-actions{opacity:1}
   @media (hover:none){.task-actions{opacity:1}}
-  .add-task{width:100%;border:none;background:transparent;font-size:14px;color:var(--text);padding:6px 0 2px 25px;outline:none}
+  .add-task{width:100%;border:none;background:transparent;font-size:14px;color:var(--text);padding:6px 0 2px 55px;outline:none}
   .add-task::placeholder{color:var(--text-3)}
   .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
   .move-select{font-size:13px;color:var(--text-2);background:transparent;border:none;padding:2px 0;cursor:pointer;max-width:100%}
   .move-select option{background:var(--panel);color:var(--text)}
   .move-select:focus{outline:none;color:var(--text)}
-  .hidden-note{font-size:12.5px;color:var(--text-3);padding:4px 0 0 25px}
+  .hidden-note{font-size:12.5px;color:var(--text-3);padding:4px 0 0 55px}
+  .tnum{flex:none;display:inline-grid;place-items:center;min-width:21px;height:20px;padding:0 4px;border-radius:6px;font-size:12px;font-weight:700;color:var(--text-2);background:var(--hover);cursor:grab;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .12s,color .12s}
+  .task:hover .tnum{background:var(--border-2);color:var(--text)}
+  .tnum.first{background:var(--accent-soft);color:var(--accent)}
+  .task.blocked .tnum{background:rgba(242,201,76,.16);color:var(--amber)}
+  .tnum.ghost{background:none!important;cursor:default}
+  .tnum:active{cursor:grabbing}
+  .tasks-done{margin-top:4px;padding-top:4px;border-top:1px dashed var(--border)}
 
   /* Drag states */
   .drag-ghost{opacity:.35}
@@ -556,12 +563,86 @@ function renderBoard() {
       onEnd: onDrop,
     }));
   });
+
+  document.querySelectorAll('.tasks[data-pid]').forEach(el => {
+    sortables.push(new Sortable(el, {
+      handle: '.tnum', draggable: '.task', animation: 150,
+      ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+      delay: 120, delayOnTouchOnly: true, fallbackTolerance: 3,
+      onStart: () => { state.dragging = true; closePop(); },
+      onEnd: onTaskDrop,
+    }));
+  });
+}
+
+/* ---------- Orden de tareas ---------- */
+async function onTaskDrop(evt) {
+  state.dragging = false;
+  if (evt.oldIndex === evt.newIndex) return;
+  const pid = evt.to.dataset.pid;
+  const visibleIds = [...evt.to.querySelectorAll(':scope > .task')].map(li => li.dataset.tid);
+  const visibleSet = new Set(visibleIds);
+  const result = [...visibleIds];
+  tasksOf(pid).filter(t => !t.is_done).forEach((t, i) => {
+    if (!visibleSet.has(t.id)) result.splice(Math.min(i, result.length), 0, t.id);
+  });
+  const moved = taskById(evt.item.dataset.tid);
+  await saveTaskOrder(pid, result, `Tarea movida a la posición #${result.indexOf(moved.id) + 1}`);
+}
+
+async function setTaskPosition(tid, n) {
+  const t = taskById(tid); if (!t) return;
+  const pending = tasksOf(t.project_id).filter(x => !x.is_done);
+  n = Math.max(1, Math.min(n, pending.length));
+  if (pending.indexOf(t) + 1 === n) return;
+  const ids = pending.filter(x => x.id !== tid).map(x => x.id);
+  ids.splice(n - 1, 0, tid);
+  await saveTaskOrder(t.project_id, ids, `Tarea movida a la posición #${n}`);
+}
+
+async function saveTaskOrder(pid, pendingIds, msg) {
+  const done = tasksOf(pid).filter(t => t.is_done).map(t => t.id);
+  const changes = [];
+  [...pendingIds, ...done].forEach((id, i) => {
+    const t = taskById(id);
+    if (t && t.position !== i) { changes.push({ t, old: t.position, pos: i }); t.position = i; }
+  });
+  render();
+  if (!changes.length) return;
+  const res = await Promise.all(changes.map(c => db.from('tasks').update({ position: c.pos }).eq('id', c.t.id)));
+  const err = res.find(r => r.error)?.error;
+  if (err) { changes.forEach(c => { c.t.position = c.old; }); render(); return fail(err); }
+  toast(msg);
+}
+
+function openTaskOrderMenu(tid, anchor) {
+  const t = taskById(tid); if (!t) return;
+  const pending = tasksOf(t.project_id).filter(x => !x.is_done);
+  const cur = pending.indexOf(t) + 1;
+  const pop = $('#pop');
+  pop.innerHTML = `
+    <div class="pop-title">Orden de la tarea <strong style="color:var(--text)">${esc(t.title.length > 48 ? t.title.slice(0, 46) + '…' : t.title)}</strong></div>
+    <div class="pos-grid">${pending.map((_, i) => `<button data-pos="${i + 1}" class="${i + 1 === cur ? 'cur' : ''}" aria-label="Posición ${i + 1}">${i + 1}</button>`).join('')}</div>
+    <div class="pop-row">
+      <button class="btn btn-sm" data-pos="${cur - 1}" ${cur === 1 ? 'disabled' : ''}>${I.up}Subir</button>
+      <button class="btn btn-sm" data-pos="${cur + 1}" ${cur === pending.length ? 'disabled' : ''}>${I.down}Bajar</button>
+    </div>`;
+  pop.dataset.kind = 'task';
+  pop.dataset.pid = tid;
+  pop.classList.add('open');
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let top = r.bottom + 6;
+  if (top + h > innerHeight - 8) top = r.top - h - 6;
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  pop.style.top = Math.max(8, top) + 'px';
 }
 
 function cardHTML(p, order) {
   const due = dueInfo(p);
   const prog = progressOf(p.id);
   const { list, hiddenBlocked } = visibleTasks(p);
+  const pendingAll = tasksOf(p.id).filter(t => !t.is_done);
   return `
   <article class="card ${p.status === 'Finalizado' ? 'is-done' : ''}" data-id="${p.id}" style="box-shadow:inset 3px 0 0 ${PRIO_COLOR[p.priority]},var(--shadow)">
     <div class="flex items-start gap-2">
@@ -580,7 +661,8 @@ function cardHTML(p, order) {
       <div class="prog-meta"><span class="inline-flex items-center gap-1.5">${I.list}${prog.done}/${prog.total} tareas · ${prog.pct}%</span>${prog.blocked ? `<span class="inline-flex items-center gap-1" style="color:var(--amber)">${I.lockSm}${plural(prog.blocked, 'bloqueada', 'bloqueadas')}</span>` : ''}</div>
       <div class="progress ${prog.pct === 100 ? 'complete' : ''}"><div style="width:${prog.pct}%"></div></div>` : ''}
 
-    <ul class="tasks">${list.map(taskHTML).join('')}</ul>
+    <ul class="tasks" data-pid="${p.id}">${list.filter(t => !t.is_done).map(t => taskHTML(t, pendingAll.indexOf(t) + 1)).join('')}</ul>
+    ${list.some(t => t.is_done) ? `<ul class="tasks tasks-done">${list.filter(t => t.is_done).map(t => taskHTML(t, 0)).join('')}</ul>` : ''}
     ${hiddenBlocked ? `<div class="hidden-note">${plural(hiddenBlocked, 'tarea bloqueada oculta', 'tareas bloqueadas ocultas')}</div>` : ''}
     <input class="add-task" data-pid="${p.id}" placeholder="Añadir tarea y pulsar Enter" maxlength="300" aria-label="Añadir tarea a ${esc(p.name)}">
 
@@ -593,9 +675,10 @@ function cardHTML(p, order) {
   </article>`;
 }
 
-function taskHTML(t) {
+function taskHTML(t, num) {
   return `
   <li class="task ${t.is_done ? 'done' : ''} ${t.is_blocked && !t.is_done ? 'blocked' : ''}" data-tid="${t.id}">
+    ${num ? `<span class="tnum ${num === 1 ? 'first' : ''}" data-act="task-order" title="Orden de la tarea: arrastra para mover o haz clic para elegir posición">${num}</span>` : '<span class="tnum ghost"></span>'}
     <input type="checkbox" class="chk" data-act="toggle-task" ${t.is_done ? 'checked' : ''} aria-label="Completar tarea">
     <div class="min-w-0 flex-1">
       <div class="task-title" data-act="edit-task">${esc(t.title)}${t.is_blocked && !t.is_done ? `<span class="badge-blocked">${I.lockSm} Bloqueado</span>` : ''}</div>
@@ -690,6 +773,7 @@ function openOrderMenu(pid, anchor) {
       <button class="btn btn-sm" data-pos="${cur - 1}" ${cur === 1 ? 'disabled' : ''}>${I.up}Subir</button>
       <button class="btn btn-sm" data-pos="${cur + 1}" ${cur === col.length ? 'disabled' : ''}>${I.down}Bajar</button>
     </div>`;
+  pop.dataset.kind = 'project';
   pop.dataset.pid = pid;
   pop.classList.add('open');
   const r = anchor.getBoundingClientRect();
@@ -743,7 +827,7 @@ function queueRow(p, i, n) {
           <span class="due ${due.cls}" style="margin-top:0">${DUE_ICON[due.key]}${due.label}</span>
           ${g.total ? `<span class="inline-flex items-center gap-1.5 text-[13px]" style="color:var(--text-3)">${I.list}${g.done}/${g.total} · ${g.pct}%</span>` : ''}
         </div>
-        ${next ? `<div class="q-next">${I.arrow}<span>Siguiente tarea: ${esc(next.title)}</span></div>`
+        ${next ? `<div class="q-next">${I.arrow}<span>Siguiente tarea: <strong style="color:var(--accent)">#${pending.indexOf(next) + 1}</strong> ${esc(next.title)}</span></div>`
           : pending.length ? `<div class="q-next" style="color:var(--amber)">${I.lockSm}<span>Todas las tareas pendientes están bloqueadas</span></div>` : ''}
       </div>
       <div class="q-arrows">
@@ -1004,9 +1088,10 @@ function bindEvents() {
 
   $('#pop').addEventListener('click', e => {
     const b = e.target.closest('[data-pos]'); if (!b || b.disabled) return;
-    const pid = $('#pop').dataset.pid; closePop(); setPosition(pid, Number(b.dataset.pos));
+    const { pid, kind } = $('#pop').dataset; closePop();
+    if (kind === 'task') setTaskPosition(pid, Number(b.dataset.pos)); else setPosition(pid, Number(b.dataset.pos));
   });
-  document.addEventListener('click', e => { if (!e.target.closest('#pop,[data-act="order-menu"]')) closePop(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#pop,[data-act="order-menu"],[data-act="task-order"]')) closePop(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
   window.addEventListener('resize', closePop);
   document.addEventListener('scroll', e => { if (!e.target.closest?.('#pop')) closePop(); }, true);
@@ -1049,6 +1134,7 @@ function bindEvents() {
       case 'new-in-col': openProjectModal(null, el.dataset.status); break;
       case 'sort-col': sortColumn(el.dataset.status); break;
       case 'order-menu': openOrderMenu(pid, el); break;
+      case 'task-order': openTaskOrderMenu(tid, el); break;
     }
   });
   board.addEventListener('change', e => {
